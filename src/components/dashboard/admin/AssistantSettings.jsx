@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
+import { peekAttentionTarget } from '@/lib/attentionLink';
 import { QIROATI_JILID_OPTIONS } from '@/lib/qiroatiJilid';
 import { buildSettingsPatch, updateSetting, validateSettings, WEEKDAYS } from '@/lib/assistantAlerts';
 import {
@@ -33,6 +34,7 @@ const SUBTABS = [
 const SUBTAB_KEY = 'lpq-asisten-subtab';
 
 const readSubtab = () => {
+  if (peekAttentionTarget()) return 'pantauan';
   try {
     const v = window.sessionStorage.getItem(SUBTAB_KEY);
     return SUBTABS.some((t) => t.value === v) ? v : 'pantauan';

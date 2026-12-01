@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
+import { rememberAttentionTarget } from '@/lib/attentionLink';
 
 const RouteLoadingState = () => (
   <div
@@ -59,6 +60,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
       return children;
     }
     console.log('Unauthorized access attempt to', location.pathname, '- Redirecting to /login');
+    rememberAttentionTarget(location.search);
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 

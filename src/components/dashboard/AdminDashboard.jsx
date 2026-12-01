@@ -36,6 +36,7 @@ import AdminPageHeader from './shared/AdminPageHeader';
 import AdminStatCard from './shared/AdminStatCard';
 import AdminModuleNav from './shared/AdminModuleNav';
 import { resolveAvatarRecord } from '@/lib/storageAdapters';
+import { peekAttentionTarget } from '@/lib/attentionLink';
 
 const withTimeout = (promise, ms) => {
   const timeout = new Promise((_, reject) =>
@@ -48,7 +49,7 @@ const AdminDashboard = () => {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [activeTab, setActiveTab] = useState("santri");
+  const [activeTab, setActiveTab] = useState(() => (peekAttentionTarget() ? "asisten" : "santri"));
   const [activeSantriSubTab, setActiveSantriSubTab] = useState("tpq");
   const [stats, setStats] = useState({
     totalSantri: 0,

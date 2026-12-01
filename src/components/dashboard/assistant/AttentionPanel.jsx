@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, ArrowUpCircle, BellRing, BookOpen, Bot, CalendarX2, Check, CheckCircle2, ChevronDown, EyeOff, Loader2,
   MessageCircle, Mic, PhoneCall, RefreshCw, Sparkles, User, UserCheck, X,
@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
+import { clearAttentionTarget, peekAttentionTarget } from '@/lib/attentionLink';
 import { getLocalDateString } from '@/lib/attendanceAdapters';
 import { getAdjacentQiroatiJilid } from '@/lib/qiroatiJilid';
 import { changeSantriJilid, getJilidChangeErrorMessage } from '@/lib/jilidChangeAdapters';
@@ -337,7 +338,7 @@ const WaliContactNote = ({ contact }) => {
 
 const initials = (name) => String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
-const SantriCard = ({ group, snapshot, actions, guruName, showClass, onChanged, aiEnabled, aiInitial }) => {
+const SantriCard = ({ group, snapshot, actions, guruName, showClass, onChanged, aiEnabled, aiInitial, highlighted = false }) => {
   const [mode, setMode] = useState(null);
   const [isMarking, setIsMarking] = useState(false);
   const [jilidChange, setJilidChange] = useState(null);
@@ -389,7 +390,7 @@ const SantriCard = ({ group, snapshot, actions, guruName, showClass, onChanged, 
   };
 
   return (
-    <li className={cn('attention-card rounded-2xl p-4', group.tingkat === 'tinggi' && 'attention-card--high')} aria-labelledby={titleId}>
+    <li id={`perhatian-${group.santriId}`} tabIndex={-1} className={cn('attention-card scroll-mt-24 rounded-2xl p-4 focus:outline-none', group.tingkat === 'tinggi' && 'attention-card--high', highlighted && 'ring-2 ring-sky-500 ring-offset-2 ring-offset-background')} aria-labelledby={titleId}>
       <header className="mb-3 flex items-start gap-3">
         <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-teal-500 to-sky-600 text-sm font-bold text-white ring-[3px] ring-offset-2 ring-offset-card', AVATAR_RING[group.tingkat])} aria-hidden="true">
           {initials(group.nama)}
@@ -480,7 +481,10 @@ const AttentionPanel = ({ variant = 'guru', refreshKey = 0, actions = null, guru
   const [aiRecs, setAiRecs] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [open, setOpen] = useState(() => readOpen(variant));
+  const [target, setTarget] = useState(() => peekAttentionTarget());
+  const [highlight, setHighlight] = useState(null);
+  const [open, setOpen] = useState(() => (target ? true : readOpen(variant)));
+  const sectionRef = useRef(null);
   const isAdmin = variant === 'admin';
   const contentId = `attention-content-${variant}`;
 
@@ -516,6 +520,34 @@ const AttentionPanel = ({ variant = 'guru', refreshKey = 0, actions = null, guru
 
   useEffect(() => { load(); }, [load, refreshKey]);
 
+  // Tautan dari Telegram: buka panel, gulir ke kartu santri yang dimaksud, lalu sorot sebentar.
+  useEffect(() => {
+    if (!target || !data || isLoading) return undefined;
+    clearAttentionTarget();
+    setTarget(null);
+    const card = target !== 'semua' ? document.getElementById(`perhatian-${target}`) : null;
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      card.focus({ preventScroll: true });
+      setHighlight(target);
+      // Bagian dasbor di atas panel bisa berubah tinggi setelah selesai dimuat; luruskan sekali lagi.
+      // (Tanpa cleanup: efek ini berjalan ulang segera karena target dikosongkan.)
+      window.setTimeout(() => { if (card.isConnected) card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 1200);
+    } else {
+      sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (target !== 'semua') {
+        toast({ title: 'Sudah tidak perlu perhatian', description: 'Santri tersebut sudah ditangani atau datanya sudah membaik.' });
+      }
+    }
+    return undefined;
+  }, [target, data, isLoading]);
+
+  useEffect(() => {
+    if (!highlight) return undefined;
+    const timer = window.setTimeout(() => setHighlight(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [highlight]);
+
   const toggle = () => setOpen((prev) => { writeOpen(variant, !prev); return !prev; });
 
   const items = useMemo(() => data?.items || [], [data]);
@@ -528,7 +560,7 @@ const AttentionPanel = ({ variant = 'guru', refreshKey = 0, actions = null, guru
   if (!isAdmin && !error && (!data || data.mode_senyap)) return null;
 
   return (
-    <section className="attention-shell mb-8 rounded-3xl" aria-labelledby={`attention-title-${variant}`}>
+    <section ref={sectionRef} className="attention-shell mb-8 scroll-mt-24 rounded-3xl" aria-labelledby={`attention-title-${variant}`}>
       <div className="attention-aurora" aria-hidden="true" />
       <header className="relative flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5">
         <button type="button" onClick={toggle} aria-expanded={open} aria-controls={contentId}
@@ -588,7 +620,7 @@ const AttentionPanel = ({ variant = 'guru', refreshKey = 0, actions = null, guru
                   {groupAttentionBySantri(cls.items).map((santri) => (
                     <SantriCard key={santri.santriId} group={santri} snapshot={snapshots[santri.santriId]} actions={actions}
                       guruName={guruName} showClass={false} onChanged={load}
-                      aiEnabled={aiEnabled} aiInitial={aiRecs[santri.santriId]} />
+                      aiEnabled={aiEnabled} aiInitial={aiRecs[santri.santriId]} highlighted={highlight === santri.santriId} />
                   ))}
                 </ul>
               </section>
