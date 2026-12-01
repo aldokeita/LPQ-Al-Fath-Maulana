@@ -311,9 +311,21 @@ export const parseReport = (text) => {
 const escapeHtml = (value) => String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // Pesan Telegram (HTML) dari hasil saran kelas; hanya nama panggilan/depan, tanpa data sensitif.
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+// "2026-11-30" atau "30-11-2026" menjadi "Senin, 30 November"; teks lain dikembalikan apa adanya.
+export const tanggalIndonesia = (value) => {
+  const m = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/) || String(value || '').match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (!m) return String(value || '');
+  const [y, mo, d] = m[1].length === 4 ? [m[1], m[2], m[3]] : [m[3], m[2], m[1]];
+  const date = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d)));
+  return `${HARI[date.getUTCDay()]}, ${date.getUTCDate()} ${BULAN[date.getUTCMonth()]}`;
+};
+
 export const formatWeeklyDigest = (hasil, namaKelas, nama = {}, tanggal = '') => {
   const fill = (t) => escapeHtml(String(t || '').replace(/\bS(\d{1,3})\b/g, (m) => nama[m] || 'santri'));
-  const lines = [`🗓 <b>Gambaran kelas pekan ini</b>${tanggal ? ` · ${escapeHtml(tanggal)}` : ''}`, `<i>${escapeHtml(namaKelas)}</i>`, '', fill(hasil.ringkasan)];
+  const lines = [`🗓 <b>Gambaran kelas pekan ini</b>${tanggal ? ` · ${escapeHtml(tanggalIndonesia(tanggal))}` : ''}`, `<i>${escapeHtml(namaKelas)}</i>`, '', fill(hasil.ringkasan)];
   if (hasil.fokus_pekan_ini) lines.push('', `🎯 <b>Fokus:</b> ${fill(hasil.fokus_pekan_ini)}`);
   const perhatian = (hasil.sorotan || []).filter((s) => s.jenis === 'perhatian').slice(0, 5);
   const apresiasi = (hasil.sorotan || []).filter((s) => s.jenis === 'apresiasi').slice(0, 3);

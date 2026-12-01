@@ -384,7 +384,7 @@ async function weeklyDigest(): Promise<Response> {
   const dashboardUrl = settingsRow?.settings?.notifications?.dashboard_url || null;
   const provider = resolveProvider(ai, getEnv);
   const knowledge = await loadKnowledge(admin);
-  const tanggal = jakartaDate().split("-").reverse().join("-");
+  const tanggal = jakartaDate();
   let queued = 0;
   let failed = 0;
 

@@ -20,7 +20,9 @@ Deno.serve(async (req) => {
   for (const row of rows || []) {
     let result;
     try {
-      result = await sendTelegramMessage(row.chat_id, row.pesan, { html: true, buttonUrl: row.tautan });
+      // Pesan baru membawa tombol sendiri (tindakan per santri + tautan panel); pesan lama memakai tautan dasbor.
+      const keyboard = Array.isArray(row.tombol) && row.tombol.length ? row.tombol : null;
+      result = await sendTelegramMessage(row.chat_id, row.pesan, keyboard ? { html: true, keyboard } : { html: true, buttonUrl: row.tautan });
     } catch (err) {
       result = { ok: false, blocked: false, error: String((err as Error)?.message || err).slice(0, 300) };
     }

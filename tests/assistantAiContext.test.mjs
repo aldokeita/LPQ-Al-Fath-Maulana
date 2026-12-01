@@ -167,6 +167,14 @@ test('formatWeeklyDigest mengganti kode dengan nama dan meloloskan HTML', () => 
   assert.ok(text.includes('<i>Kelas A &amp; B</i>'));
   assert.ok(text.includes('<b>Bilal</b> — absen 3 kali'));
   assert.ok(!/\bS\d\b/.test(text));
+  assert.ok(text.includes('· Senin, 16 November'));
+});
+
+test('tanggalIndonesia menulis hari dan bulan dalam bahasa Indonesia', async () => {
+  const { tanggalIndonesia } = await import('../supabase/functions/_shared/aiContext.js');
+  assert.equal(tanggalIndonesia('2026-12-01'), 'Selasa, 1 Desember');
+  assert.equal(tanggalIndonesia('30-11-2026'), 'Senin, 30 November');
+  assert.equal(tanggalIndonesia('pekan ini'), 'pekan ini');
 });
 
 const { toTelegramHtml, splitTelegram, findSantri, santriShortName } = await import('../supabase/functions/_shared/aiContext.js');

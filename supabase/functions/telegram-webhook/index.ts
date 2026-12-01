@@ -202,6 +202,31 @@ async function handleCallback(db: Db, query: Json) {
   }
 
   const [kind, id, value] = data.split(":");
+
+  // Tombol "✅ Nama ditangani" dari pesan peringatan; tidak memerlukan AI aktif.
+  if (kind === "d" && UUID.test(id)) {
+    const { data: res, error } = await db.rpc("assistant_telegram_mark_handled", { p_chat_id: chatId, p_santri_id: id });
+    if (error || !res?.ok) {
+      await answer(res?.error === "NOT_LINKED" ? "Akun Telegram ini belum tersambung." : "Gagal mencatat. Coba lagi atau buka dasbor.");
+      return;
+    }
+    const nama = String(res.nama || "Santri");
+    await answer(res.ditutup > 0 ? `${nama} ditandai sudah ditangani.` : `${nama} sudah tidak ada di daftar perlu perhatian.`);
+    const rows = (query?.message?.reply_markup?.inline_keyboard || []) as InlineButton[][];
+    if (rows.length) {
+      const next = rows.map((row) => row.flatMap((btn) => {
+        if (btn.callback_data !== data) return [btn];
+        return [{ text: `✓ ${nama.slice(0, 24)} sudah ditangani`, callback_data: "x" }];
+      }));
+      await telegramApi("editMessageReplyMarkup", { chat_id: chatId, message_id: messageId, reply_markup: { inline_keyboard: next } });
+    }
+    return;
+  }
+  if (kind === "x") {
+    await answer("Sudah dicatat.");
+    return;
+  }
+
   const ctx = await loadContext(db, chatId, kind === "k" && UUID.test(id) ? id : null);
   const blocked = blockedReason(ctx);
   if (blocked) {
