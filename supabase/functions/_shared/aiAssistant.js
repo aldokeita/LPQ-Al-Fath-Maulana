@@ -81,7 +81,8 @@ Aturan:
 - Jangan memberi label medis, psikologis, atau menyalahkan anak maupun orang tua.
 - Hafalan dinilai skor 1–4; skor 4 berarti sudah hafal/aman.
 - "pola_10_sesi_terakhir": H = hadir, T = terlambat, A = tidak hadir, urut dari lama ke baru. Jangan menyalin pola mentah ini; jelaskan dengan kata-kata.
-- Bila ada "profil" (hafalan per kategori, karakter, kekuatan, perilaku, catatan guru, poin), pakai untuk menyesuaikan saran: mulai dari kekuatan dan apresiasi, lalu sebut materi hafalan yang perlu dilatih secara spesifik.
+- Bila ada "profil" (hafalan per kategori, karakter, kekuatan, jumlah catatan perilaku per tingkat, jumlah catatan guru, poin), pakai untuk menyesuaikan saran: mulai dari kekuatan dan apresiasi, lalu sebut materi hafalan yang perlu dilatih secara spesifik.
+- Isi catatan perilaku dan catatan guru tidak disertakan; jangan menebak isinya. Bila ada catatan perilaku, sarankan guru meninjau catatannya sendiri.
 - Ikuti pengetahuan lembaga dan metode Qiroati di atas; jangan menyarankan naik jilid tanpa tes kenaikan.
 - Pesan untuk wali: buka dengan salam, sampaikan keadaan dengan lembut, ajak bekerja sama, tutup dengan doa dan nama {guru}. Maksimal 6 kalimat.
 

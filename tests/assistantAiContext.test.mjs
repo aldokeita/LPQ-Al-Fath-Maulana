@@ -24,7 +24,7 @@ test('masker: kode urut nama, nama lengkap/panggilan/kata unik disamarkan, kata 
   assert.equal(m.unmask('S2 perlu didampingi, S1 diapresiasi, S3 juga.'), 'Bilal perlu didampingi, Aisyah diapresiasi, Citra juga.');
 });
 
-test('profil tersamar: hafalan per kategori, catatan bebas disamarkan, tanpa nama/id', () => {
+test('profil tersamar: hafalan per kategori, teks bebas tidak dikirim, tanpa nama/id', () => {
   const m = buildNameMasker(ROSTER);
   const profile = {
     santri_id: 'b', nama_lengkap: 'Muhammad Bilal Ramadhan', nama_panggilan: 'Bilal', usia: 8, poin: 12.5,
@@ -36,16 +36,20 @@ test('profil tersamar: hafalan per kategori, catatan bebas disamarkan, tanpa nam
     ],
     karakter: [{ indikator: 'Mengucapkan salam', skor: 4 }],
     kekuatan: ['Jujur'],
-    perilaku: [{ tingkat: 'Ringan', perilaku: 'Bilal bercanda dengan Aisyah', tindak_lanjut: 'Dinasihati', hari_lalu: 10 }],
-    catatan_guru: [{ catatan: 'Ramadhan semangat', hari_lalu: 2 }],
+    perilaku: [
+      { tingkat: 'Ringan', perilaku: 'Bilal bercanda dengan Aisyah', tindak_lanjut: 'Dinasihati', hari_lalu: 10 },
+      { tingkat: 'Ringan', perilaku: 'Ibu Siti dipanggil ke SD 5', tindak_lanjut: 'Wali datang', hari_lalu: 40 },
+    ],
+    catatan_guru: [{ catatan: 'Ramadhan semangat, ayahnya pak Joko', hari_lalu: 2 }],
   };
   const ctx = buildProfileContext(profile, m);
   const text = JSON.stringify(ctx);
-  assert.equal(/Bilal|Aisyah|Ramadhan|"b"/.test(text), false);
+  assert.equal(/Bilal|Aisyah|Ramadhan|"b"|Siti|SD 5|Joko|bercanda|semangat|Dinasihati/.test(text), false);
   assert.deepEqual(ctx.hafalan_per_kategori.Doa, { sudah_hafal_skor_4: ['Doa makan'], masih_dilatih: ['Doa tidur (skor 2)'], belum_dinilai_ulang_30_hari: 1 });
   assert.equal(ctx.hafalan_wajib_jilid_ini, null);
-  assert.equal(ctx.perilaku_180_hari[0].perilaku, 'S2 bercanda dengan S1');
-  assert.equal(ctx.catatan_guru[0].catatan, 'S2 semangat');
+  assert.deepEqual(ctx.perilaku_180_hari, { jumlah: 2, per_tingkat: { Ringan: 2 }, hari_sejak_terakhir: 10 });
+  assert.equal(ctx.jumlah_catatan_guru_180_hari, 1);
+  assert.equal('catatan_guru' in ctx, false);
   const input = buildRecommendationInput([{ rule: 'jilid_lama', tingkat: 'sedang', detail: { days: 50, jilid: 'Jilid 2A', threshold: 30 } }], null, profile, m);
   assert.ok(input.profil.riwayat_jilid[0].includes('Jilid 2A'));
 });
