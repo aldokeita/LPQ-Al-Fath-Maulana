@@ -78,7 +78,13 @@ export const buildProfileContext = (profile, masker) => {
     masih_dilatih: wajib.filter((w) => w.skor != null && Number(w.skor) !== 4).map((w) => `${w.kategori}: ${w.materi} (skor ${w.skor})`).slice(0, 30),
     belum_dinilai: wajib.filter((w) => w.skor == null).map((w) => `${w.kategori}: ${w.materi}`).slice(0, 30),
   } : null;
-  const m = (t) => masker.mask(t);
+  // Teks bebas (isi catatan perilaku, tindak lanjut, catatan guru) tidak dikirim ke penyedia AI sesuai
+  // kontrak data: bisa memuat nama wali, sekolah, atau cerita keluarga yang lolos dari penyaring nama.
+  // Yang dikirim hanya jumlah dan tingkatnya.
+  const perilaku = profile.perilaku || [];
+  const perTingkat = {};
+  perilaku.forEach((b) => { const k = b.tingkat || 'Lainnya'; perTingkat[k] = (perTingkat[k] || 0) + 1; });
+  const hariTerakhir = perilaku.map((b) => Number(b.hari_lalu)).filter(Number.isFinite);
   return {
     usia_tahun: int(profile.usia),
     jenis_kelamin: profile.jenis_kelamin || null,
@@ -88,10 +94,12 @@ export const buildProfileContext = (profile, masker) => {
     hafalan_wajib_jilid_ini: hafalanWajib,
     karakter: (profile.karakter || []).map((c) => `${c.indikator}: ${c.skor}`),
     kekuatan_karakter: profile.kekuatan || [],
-    perilaku_180_hari: (profile.perilaku || []).map((b) => ({
-      tingkat: b.tingkat, perilaku: m(b.perilaku), tindak_lanjut: m(b.tindak_lanjut), hari_lalu: b.hari_lalu,
-    })),
-    catatan_guru: (profile.catatan_guru || []).map((n) => ({ catatan: m(n.catatan), hari_lalu: n.hari_lalu })),
+    perilaku_180_hari: {
+      jumlah: perilaku.length,
+      per_tingkat: perTingkat,
+      hari_sejak_terakhir: hariTerakhir.length ? Math.min(...hariTerakhir) : null,
+    },
+    jumlah_catatan_guru_180_hari: (profile.catatan_guru || []).length,
   };
 };
 
