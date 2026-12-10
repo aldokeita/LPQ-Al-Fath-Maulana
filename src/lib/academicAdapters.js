@@ -320,6 +320,28 @@ export const upsertHafalanProgress = async ({ santriId, item, score, userId }) =
     if (result.error) throw result.error;
 };
 
+export const fetchSantriHafalanJourney = async (santriId) => {
+    const { data, error } = await supabase
+        .from('santri_hafalan_journey')
+        .select('stage_key,is_completed,completed_at,strength')
+        .eq('santri_id', santriId);
+    if (error) throw error;
+    return data || [];
+};
+
+export const saveSantriHafalanJourneyStage = async ({ santriId, stageKey, changes, userId }) => {
+    const { data, error } = await supabase
+        .from('santri_hafalan_journey')
+        .upsert(
+            { santri_id: santriId, stage_key: stageKey, ...changes, updated_by: userId || null },
+            { onConflict: 'santri_id,stage_key' }
+        )
+        .select('stage_key,is_completed,completed_at,strength')
+        .single();
+    if (error) throw error;
+    return data;
+};
+
 export const fetchCharacterAssessmentItems = async () => {
     const { data, error } = await supabase
         .from('character_assessment_items')
