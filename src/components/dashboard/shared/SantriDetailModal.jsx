@@ -27,6 +27,7 @@ import {
 import { getSessionName } from '@/utils/sessionMapping';
 import { fetchSantriNotes, getAcademicErrorMessage, saveSantriNote } from '@/lib/academicAdapters';
 import SantriDevelopmentProfile from '@/components/dashboard/shared/SantriDevelopmentProfile';
+import HafalanJourneyCard from '@/components/dashboard/shared/HafalanJourneyCard';
 
 const SantriDetailModal = ({ santri, isOpen, onOpenChange, onPromote, onDemote }) => {
     const { user, role } = useAuth();
@@ -320,6 +321,15 @@ const SantriDetailModal = ({ santri, isOpen, onOpenChange, onPromote, onDemote }
                                 <p className="font-bold text-slate-800 dark:text-slate-200">{guardianName}</p>
                             </div>
                         </div>
+                    </div>
+
+                    <div className="min-w-0 pt-6">
+                        <HafalanJourneyCard
+                            key={santri.id}
+                            santri={santri}
+                            userId={user?.id}
+                            editable={role === 'guru' || role === 'admin'}
+                        />
                     </div>
 
                     <div className="pt-6">
