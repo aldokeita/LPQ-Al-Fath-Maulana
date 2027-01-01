@@ -18,6 +18,7 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { resolveAvatarRecords } from '@/lib/storageAdapters';
 import DataPagination from '@/components/dashboard/shared/DataPagination';
 import { getAllSessions, getSessionNumber } from '@/utils/sessionMapping';
+import { buildAttendanceYears } from '@/lib/attendanceYears';
 
 const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const PAGE_SIZE = 10;
@@ -109,7 +110,7 @@ const AttendanceRecap = () => {
     const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
     const [selectedClass, setSelectedClass] = useState('all');
     const [selectedSession, setSelectedSession] = useState('all');
-    const [availableYears, setAvailableYears] = useState([]);
+    const [earliestAttendanceDate, setEarliestAttendanceDate] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [sortKey, setSortKey] = useState('name');
     const [sortOrder, setSortOrder] = useState('asc');
@@ -128,6 +129,23 @@ const AttendanceRecap = () => {
         const timer = window.setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
         return () => window.clearTimeout(timer);
     }, [searchTerm]);
+
+    useEffect(() => {
+        let ignore = false;
+        const fetchEarliestAttendance = async () => {
+            const { data, error } = await supabase
+                .from('attendance')
+                .select('attendance_date')
+                .eq('role', 'santri')
+                .order('attendance_date', { ascending: true })
+                .limit(1);
+            if (!ignore && !error) setEarliestAttendanceDate(data?.[0]?.attendance_date || null);
+        };
+        fetchEarliestAttendance();
+        return () => { ignore = true; };
+    }, []);
+
+    const availableYears = buildAttendanceYears({ earliestDate: earliestAttendanceDate, currentYear: new Date().getFullYear() });
 
     useEffect(() => {
         setCurrentPage(1);
@@ -228,10 +246,6 @@ const AttendanceRecap = () => {
 
             const holidaySet = new Set((calendarData || []).map(c => c.date));
             setHolidays(holidaySet);
-
-            const years = [selectedYear, new Date().getFullYear()];
-            const uniqueYears = [...new Set(years)].sort((a,b) => b-a);
-            setAvailableYears(uniqueYears);
 
         } catch (err) {
              console.error("Exception fetching data:", err);
